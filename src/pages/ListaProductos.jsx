@@ -1,4 +1,5 @@
 import {useState, useEffect} from 'react'
+import { Link } from 'react-router-dom';
 
 export default function ListaProductos({agregarCarrito}) {
     
@@ -30,12 +31,18 @@ export default function ListaProductos({agregarCarrito}) {
                 <div key={producto.id} className="listaProductos">
                     <ul>
                         <li><h3>{producto.nombre}</h3></li>
-                        <li><img src={producto.imagen} width="50%"></img></li>
-                        <li>{producto.descripcion}</li>
-                        <hr />
-                        <li>${producto.precio.toFixed(3)}</li>          
+                        <li><img src={producto.imagen} width='50px' height='50px'></img></li>
+                        <li>{producto.descripcion.slice(0,20)}</li>
+                        <Link to={`/Detalles/${producto.categoria || 'sin-categoria'}/${producto.id}`} state={{producto}}>
+                            <button
+                            style={{ marginTop: '2px', padding: '3px 6px', cursor: 'pointer', backgroundColor: '#378130ff', color: 'white' }}>
+                                Detalles
+                            </button>
+                        </Link>
+                        <hr/>
+                        <li>${producto.precio.toFixed(3)}</li>
                         <button
-                        style={{ marginTop: '2px', padding: '3px 6px', cursor: 'pointer', backgroundColor: '#378130ff', color: 'white' }} 
+                        style={{ marginTop: '2px', padding: '3px 6px', cursor: 'pointer', backgroundColor: '#378130ff', color: 'white', alignmentBaseline: 'center' }} 
                         onClick={() => agregarCarrito(producto)}>
                             +
                         </button>
