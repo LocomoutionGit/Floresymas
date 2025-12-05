@@ -1,48 +1,61 @@
-import { useState } from 'react';
-import { Routes, Route } from 'react-router-dom';
-import TiendaOnline from "./pages/TiendaOnline";
-import Navbar from "./pages/Navbar";
-import Inicio from './pages/Inicio';
-import Detalles from './pages/Detalles';
+import Inicio from "./pages/Inicio";
+import Servicios from "./pages/Servicios";
+import ListaProductos from "./pages/ListaProductos";
+import Detalles from "./pages/Detalles";
+import Pagar from "./pages/Pagar";
 import RutaProtegida from "./pages/RutaProtegida";
 import IniciarSesion from "./pages/IniciarSesion";
-import Pagar from "./pages/Pagar";
-import Servicios from './pages/Servicios';
-import Footer from './Footer';
+import { Routes, Route } from "react-router-dom";
+import { AuthProvider } from "./context/AuthContext";
+import { CartProvider } from "./context/CartContext";
+import { ProductProvider } from "./context/ProductContext";
+import Dashboard from "./pages/Dashboard";
+import FormularioProducto from "./components/FormularioProducto";
+import EliminarProducto from "./components/EliminarProducto";
+
+import 'bootstrap/dist/css/bootstrap.min.css';
+import 'bootstrap/dist/js/bootstrap.bundle.min.js';
+
+import { ToastContainer } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
 
 import "./App.css"
+import Layout from "./components/Layout";
 
 export default function App() {
-  
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [usuario, setUsuario] = useState({ nombre: "", email: "" });
-    
   return (
     <div>
-      <Navbar />
-      <Routes>
-        <Route path='/' element={<Inicio />} />
-        {/* <Route path='/servicios' element={<Servicios />} /> */}
-        <Route path='/TiendaOnline' element={<TiendaOnline />} />
-        <Route path='/Servicios' element={<Servicios />} />
-        <Route path='/Detalles/:categoria/:id' element={<Detalles />} />
-        <Route path="/iniciar-sesion" element={<IniciarSesion
-              setIsAuthenticated={setIsAuthenticated}
-              setUsuario={setUsuario}
-            />
-          }
-        />
-        <Route path="/pagar" element={ <RutaProtegida isAuthenticated={isAuthenticated}>
-              <Pagar
-                setIsAuthenticated={setIsAuthenticated}
-                setUsuario={setUsuario}
-                usuario={usuario}
+      <AuthProvider>
+        <CartProvider>
+          <ProductProvider>
+            <Layout>
+              <Routes>
+                <Route path="/" element={<Inicio />} />
+                <Route path='/ListaProductos' element={<ListaProductos />} />
+                <Route path="/servicios" element={<Servicios />} />
+                <Route path="/Detalles/:categoria/:id" element={<Detalles />} />
+                <Route path="/Iniciar-Sesion" element={<IniciarSesion />} />
+                <Route path="/Dashboard" element={
+                  <RutaProtegida soloAdmin={true}> <Dashboard /> </RutaProtegida>}/>
+                <Route path="/Pagar" element={
+                  <RutaProtegida> <Pagar /> </RutaProtegida>}/>
+                <Route path="/Formulario-Producto" element={
+                  <RutaProtegida soloAdmin={true}> <FormularioProducto /> </RutaProtegida>}/>
+                <Route path="/Eliminar-Producto" element={
+                  <RutaProtegida soloAdmin={true}> <EliminarProducto /> </RutaProtegida>}/>
+              </Routes>
+              <ToastContainer
+                      position="bottom-center"
+                      autoClose={3000}
+                      hideProgressBar={false}
+                      closeOnClick
+                      draggable
+                      pauseOnHover
               />
-            </RutaProtegida>
-          }
-        />
-      </Routes>
-      <Footer />
+            </Layout>
+          </ ProductProvider>
+        </ CartProvider>
+      </ AuthProvider>
     </div>
   )
 }

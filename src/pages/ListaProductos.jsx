@@ -1,54 +1,166 @@
-import {useState, useEffect} from 'react'
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { useCartContext } from '../context/CartContext';
+import { useProductsContex } from '../context/ProductContext';
+import { useAuthContext } from '../context/AuthContext';
+import { useState } from 'react';
 
-export default function ListaProductos({agregarCarrito}) {
-    
-    const [productos, setProductos] = useState([]);
-    const [cargando, setCargando] = useState (true);
-    const [error, setError] = useState(null);
+export default function Productos() {
+  const { productos, cargando, error } = useProductsContex();
+  const { agregarAlCarrito } = useCartContext();
+  const { esAdmin } = useAuthContext();
+  const navigate = useNavigate();
 
-    useEffect(() => {
-        fetch("https://68d483d7214be68f8c696f39.mockapi.io/articulos")
-        .then((respuesta) => respuesta.json())
-        .then((datos) => {
-            setProductos(datos);
-            setCargando(false);
-        })
-        .catch((error) => {
-            console.error("Error!", error);
-            setError("Hubo un problema al cargar los productos.");
-            setCargando(false);
-        });
-    }, []);
+  const [busqueda, setBusqueda] = useState("");
+  const [paginaActual, setPaginaActual] = useState(1); //Variable de estado para la paginación
 
-    if (cargando) return <p>Cargando productos...</p>;
-    if (error) return <p>{error}</p>;
-  
-    return (
-        <div>
-            <h2>Nuestros Productos</h2>
-            {productos.map((producto) => (
-                <div key={producto.id} className="listaProductos">
-                    <ul>
-                        <li><h3>{producto.nombre}</h3></li>
-                        <li><img src={producto.imagen} width='50px' height='50px'></img></li>
-                        <li>{producto.descripcion.slice(0,20)}</li>
-                        <Link to={`/Detalles/${producto.categoria || 'sin-categoria'}/${producto.id}`} state={{producto}}>
-                            <button
-                            style={{ marginTop: '2px', padding: '3px 6px', cursor: 'pointer', backgroundColor: '#378130ff', color: 'white' }}>
-                                Detalles
-                            </button>
-                        </Link>
-                        <hr/>
-                        <li>${producto.precio.toFixed(3)}</li>
-                        <button
-                        style={{ marginTop: '2px', padding: '3px 6px', cursor: 'pointer', backgroundColor: '#378130ff', color: 'white', alignmentBaseline: 'center' }} 
-                        onClick={() => agregarCarrito(producto)}>
-                            +
-                        </button>
-                    </ul>
-                </div>
-            ))}
+  const productosPorPagina = 6; // Cantidad de productos a mostrar por página
+
+  const manejarEliminar = (producto) => {
+    // Navegar a la página de confirmación de eliminación
+    navigate('/Eliminar-Producto', { state: { producto } });
+  };
+
+  const manejarEditar = (producto) => {
+    // Navegar al formulario de edición
+    navigate('/Formulario-Producto', { state: { producto } });
+  };
+
+  const productosFiltrados = productos.filter((producto) =>
+    producto.nombre.toLowerCase().includes(busqueda.toLowerCase()) || (producto.categoria && producto.categoria.toLowerCase().includes(busqueda.toLowerCase()))
+  );
+
+  const indiceUltimoProducto = paginaActual * productosPorPagina;
+  const indicePrimerProducto = indiceUltimoProducto - productosPorPagina;
+  const productosActuales = productosFiltrados.slice(indicePrimerProducto, indiceUltimoProducto);
+ 
+  // Cambiar de página
+  const totalPaginas = Math.ceil(productosFiltrados.length / productosPorPagina);
+  const cambiarPagina = (numeroPagina) => setPaginaActual(numeroPagina);
+
+
+  // Resetear a página 1 con búsquedas
+  const manejarBusqueda = (e) => {
+    setBusqueda(e.target.value);
+    setPaginaActual(1);
+  };
+
+  if (cargando) return <p>Cargando productos...</p>;
+  if (error) return <p>{error}</p>;
+
+return (
+    <>
+      <div className="container mt-4">
+        <h1 className='text-success'>Tienda Online | Nuestros Productos</h1>
+        {/* Barra de búsqueda */}
+        <div className="row mb-4">
+          <div className="col-12 col-md-6">
+            <label className="form-label fw-bold">Buscar productos</label>
+            <input
+              type="text"
+              placeholder="Buscar por nombre o categoría..."
+              className="form-control"
+              value={busqueda}
+              onChange={manejarBusqueda}
+            />
+            {busqueda && (
+              <small className="text-muted">
+                Mostrando {productosFiltrados.length} de {productos.length} productos
+              </small>
+            )}
+          </div>
         </div>
-  )
+
+
+        {/* Grid de productos */}
+        <div className="row">
+          {productosActuales.map((producto) => (
+            <div key={producto.id} className="col-12 col-md-6 col-lg-4 mb-4">
+              <div className="card h-100">
+                <img
+                  src={producto.imagen}
+                  alt={producto.nombre}
+                  className="card-img-top"
+                  style={{ height: "200px", objectFit: "cover" }}
+                />
+               
+                <div className="card-body d-flex flex-column">
+                  <h5 className="card-title">{producto.nombre}</h5>
+                  <p className="card-text flex-grow-1">
+                    {producto.descripcion.slice(0,35)}...
+                  </p>
+                  <p className="card-text fw-bold text-primary">
+                    ${producto.precio}
+                  </p>
+                 
+                  <div className="mt-auto">
+                    <div className="d-grid gap-2">
+                      <Link
+                        to={`/Detalles/${producto.categoria}/${producto.id}`}
+                        state={{producto}}
+                        className="btn btn-outline-primary btn-sm"
+                      >
+                        Ver detalles
+                      </Link>
+                      <button
+                        onClick={() => agregarAlCarrito(producto)}
+                        className="btn btn-sm"
+                        style={{ backgroundColor: '#378130ff', color: 'white' }}
+                      >
+                        Agregar al carrito
+                      </button>
+                    </div>
+
+                    {/* Botones de admin */}
+                    {esAdmin && (
+                      <div className="mt-3 pt-3 border-top">
+                        <div className="d-flex gap-2">
+                          <button
+                            onClick={() => manejarEditar(producto)}
+                            className="btn btn-light btn-sm flex-fill"
+                          >
+                            Editar
+                          </button>
+                          <button
+                            onClick={() => manejarEliminar(producto)}
+                            className="btn btn-light btn-sm flex-fill"
+                          >
+                            Eliminar
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Paginador - Estilo simplificado */}
+        {productosFiltrados.length > productosPorPagina && (
+          <div className="d-flex justify-content-center my-4">
+            {Array.from({ length: totalPaginas }, (_, index) => (
+              <button
+                key={index + 1}
+                className={`btn mx-1 ${paginaActual === index + 1 ? "btn-primary" : "btn-outline-primary"}`}
+                onClick={() => cambiarPagina(index + 1)}
+              >
+                {index + 1}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* Información de la página actual */}  
+        {productosFiltrados.length > 0 && (
+          <div className="text-center text-muted mt-2">
+            <small>
+              Mostrando {productosActuales.length} productos
+              (página {paginaActual} de {totalPaginas})
+            </small>
+          </div>
+        )}
+      </div>
+    </>
+  );
 }
